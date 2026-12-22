@@ -1,4 +1,4 @@
-# aman_lodge
+# Rao's_Lodge
 
 AI Lodge Tenant Management System
 
@@ -104,7 +104,7 @@ The system is **client-server** on the outside and **layered** inside the server
 ## Project Structure
 
 ```
-aman_lodge/
+Rao's_Lodge/
 ├── client/
 │   ├── index.html                  # login
 │   ├── resident.html
@@ -237,7 +237,7 @@ Add these in Phase 2: `faiss-cpu`, `sentence-transformers`, `ollama`, `apschedul
 
 ```bash
 git clone <your-repo-url>
-cd aman_lodge/server
+cd Rao's_Lodge/server
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -250,7 +250,7 @@ Then open `http://localhost:8000` in a browser. The server delivers the website,
 `.env.example`:
 
 ```
-MONGODB_URI=mongodb://localhost:27017/aman_lodge
+MONGODB_URI=mongodb://localhost:27017/Rao's_Lodge
 SECRET_KEY=change-this
 
 # Phase 2
