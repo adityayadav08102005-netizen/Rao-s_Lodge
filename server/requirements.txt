@@ -1,0 +1,10 @@
+# server/requirements.txt
+fastapi
+uvicorn
+python-multipart
+pymongo
+pydantic-settings
+faiss-cpu
+sentence-transformers
+ollama
+apscheduler>=3.10,<4

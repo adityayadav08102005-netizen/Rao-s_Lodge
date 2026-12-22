@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rao's_Lodge | Login</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body class="login-page">
+    <main class="login-card">
+      <h1>Rao's_Lodge</h1>
+      <p>Sign in to your account</p>
+
+      <form id="login-form" method="post">
+        <label for="phone">Mobile number</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          pattern="[0-9]{10}"
+          maxlength="10"
+          placeholder="10-digit number"
+          autocomplete="username"
+          required
+        />
+
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        />
+
+        <button type="submit">Login</button>
+        <p id="login-message" class="message" role="alert"></p>
+      </form>
+    </main>
+    <footer class="site-footer">
+  <p>Rao_Lodge © 2026</p>
+</footer>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+  </body>
+</html>

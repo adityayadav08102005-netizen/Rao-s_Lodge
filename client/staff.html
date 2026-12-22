@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rao's_Lodge | Staff</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Rao's_Lodge</h1>
+    <span id="user-name"></span>
+    <button type="button" id="logout-btn">Logout</button>
+  </header>
+
+  <nav class="menu">
+    <a href="#rooms">Rooms</a>
+    <a href="#billing">Billing</a>
+    <a href="#access">Access</a>
+    <a href="#safety">Safety</a>
+    <a href="#maintenance">Maintenance</a>
+    <a href="#tenancy">Tenancy</a>
+  </nav>
+
+  <main>
+    <p id="page-message" class="message" role="status"></p>
+
+    <section id="rooms">
+      <h2>Rooms and listings</h2>
+
+      <form id="room-form" class="card" method="post">
+        <h3>Add a room</h3>
+        <label for="room-number">Room number</label>
+        <input type="text" id="room-number" name="number" required>
+        <label for="room-capacity">Bed limit</label>
+        <input type="number" id="room-capacity" name="capacity" min="1" required>
+        <label for="room-rent">Monthly rent per bed (₹)</label>
+        <input type="number" id="room-rent" name="rent" min="0" required>
+        <button type="submit">Add room</button>
+      </form>
+
+      <div class="card">
+        <h3>Rooms</h3>
+        <table>
+          <thead><tr><th>Room</th><th>Beds used</th><th>Rent</th><th>Verified</th><th>Action</th></tr></thead>
+          <tbody id="room-rows"></tbody>
+        </table>
+      </div>
+
+      <form id="allocation-form" class="card" method="post">
+        <h3>Allocate a bed</h3>
+        <label for="resident-name">Resident name</label>
+        <input type="text" id="resident-name" name="name" required>
+        <label for="resident-phone">Mobile number</label>
+        <input type="tel" id="resident-phone" name="phone" pattern="[0-9]{10}" maxlength="10" required>
+        <label for="guardian-phone">Guardian mobile number</label>
+        <input type="tel" id="guardian-phone" name="guardian_phone" pattern="[0-9]{10}" maxlength="10" required>
+        <label for="allocation-room">Room</label>
+        <select id="allocation-room" name="room_id" required></select>
+        <label for="join-date">Joining date</label>
+        <input type="date" id="join-date" name="join_date" required>
+        <label for="deposit">Deposit (₹)</label>
+        <input type="number" id="deposit" name="deposit" min="0" required>
+        <button type="submit">Allocate</button>
+      </form>
+    </section>
+
+    <section id="billing">
+      <h2>Billing</h2>
+
+      <form id="payment-form" class="card" method="post">
+        <h3>Record a payment</h3>
+        <label for="payment-resident">Resident</label>
+        <select id="payment-resident" name="tenancy_id" required></select>
+        <label for="payment-amount">Amount (₹)</label>
+        <input type="number" id="payment-amount" name="amount" min="1" required>
+        <label for="payment-mode">Mode</label>
+        <select id="payment-mode" name="mode" required>
+          <option value="cash">Cash</option>
+          <option value="upi">UPI</option>
+          <option value="bank">Bank transfer</option>
+        </select>
+        <button type="submit">Save and create receipt</button>
+      </form>
+
+      <form id="meter-form" class="card" method="post">
+        <h3>Meter reading</h3>
+        <label for="meter-room">Room</label>
+        <select id="meter-room" name="room_id" required></select>
+        <label for="meter-month">Month</label>
+        <input type="month" id="meter-month" name="month" required>
+        <label for="meter-value">Reading (units)</label>
+        <input type="number" id="meter-value" name="value" min="0" step="0.1" required>
+        <label for="meter-rate">Rate per unit (₹)</label>
+        <input type="number" id="meter-rate" name="rate" min="0" step="0.01" required>
+        <label for="meter-photo">Meter photo</label>
+        <input type="file" id="meter-photo" name="photo" accept="image/*" required>
+        <button type="submit">Save reading</button>
+      </form>
+
+      <form id="deduction-form" class="card" method="post">
+        <h3>Deposit deduction</h3>
+        <label for="deduction-resident">Resident</label>
+        <select id="deduction-resident" name="tenancy_id" required></select>
+        <label for="deduction-item">Item</label>
+        <input type="text" id="deduction-item" name="item" required>
+        <label for="deduction-amount">Amount (₹)</label>
+        <input type="number" id="deduction-amount" name="amount" min="1" required>
+        <button type="submit">Add deduction</button>
+      </form>
+    </section>
+
+    <section id="access">
+      <h2>Access</h2>
+
+      <form id="entry-form" class="card" method="post">
+        <h3>Request room entry</h3>
+        <label for="entry-room">Room</label>
+        <select id="entry-room" name="room_id" required></select>
+        <label for="entry-reason">Reason</label>
+        <input type="text" id="entry-reason" name="reason" required>
+        <button type="submit">Send request</button>
+      </form>
+
+      <form id="visitor-form" class="card" method="post">
+        <h3>Visitor log</h3>
+        <label for="visitor-name">Visitor name</label>
+        <input type="text" id="visitor-name" name="visitor" required>
+        <label for="visitor-room">Visiting room</label>
+        <select id="visitor-room" name="room_id" required></select>
+        <button type="submit">Log visitor</button>
+      </form>
+
+      <div class="card">
+        <h3>Late pass requests</h3>
+        <ul id="late-pass-list"></ul>
+      </div>
+    </section>
+
+    <section id="safety">
+      <h2>Safety</h2>
+
+      <div class="card">
+        <h3>Emergency alerts</h3>
+        <ul id="emergency-list"></ul>
+      </div>
+
+      <div class="card">
+        <h3>Incident reports</h3>
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="incident-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="maintenance">
+      <h2>Maintenance</h2>
+      <div class="card">
+        <h3>Complaints</h3>
+        <table>
+          <thead><tr><th>Room</th><th>Type</th><th>Description</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="ticket-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tenancy">
+      <h2>Tenancy</h2>
+      <form id="notice-form" class="card" method="post">
+        <h3>Send a written notice</h3>
+        <label for="notice-resident">Resident</label>
+        <select id="notice-resident" name="tenancy_id" required></select>
+        <label for="notice-message">Notice</label>
+        <textarea id="notice-message" name="message" rows="3" required></textarea>
+        <button type="submit">Send notice</button>
+      </form>
+    </section>
+  </main>
+  <footer class="site-footer">
+  <p>Rao_Lodge © 2026</p>
+</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/staff.js"></script>
+</body>
+</html>

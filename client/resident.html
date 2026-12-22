@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rao's_Lodge | Resident</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Rao's_Lodge</h1>
+    <span id="user-name"></span>
+    <button type="button" id="emergency-btn" class="danger">Emergency Alert</button>
+    <button type="button" id="logout-btn">Logout</button>
+  </header>
+
+  <nav class="menu">
+    <a href="#billing">Billing</a>
+    <a href="#access">Access</a>
+    <a href="#safety">Safety</a>
+    <a href="#maintenance">Maintenance</a>
+    <a href="#tenancy">Tenancy</a>
+  </nav>
+
+  <main>
+    <p id="page-message" class="message" role="status"></p>
+
+    <section id="billing">
+      <h2>Billing</h2>
+
+      <div class="card">
+        <h3>Dues and deposit</h3>
+        <p>Amount due: <strong id="due-amount">-</strong></p>
+        <p>Deposit held: <strong id="deposit-amount">-</strong></p>
+        <p>Refund due date: <strong id="refund-date">-</strong></p>
+      </div>
+
+      <div class="card">
+        <h3>Deposit deductions</h3>
+        <table>
+          <thead><tr><th>Item</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="deduction-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Electricity bill</h3>
+        <table>
+          <thead><tr><th>Month</th><th>Units</th><th>Rate per unit</th><th>Your share</th></tr></thead>
+          <tbody id="electricity-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Payment receipts</h3>
+        <table>
+          <thead><tr><th>Receipt no.</th><th>Date</th><th>Mode</th><th>Amount</th></tr></thead>
+          <tbody id="receipt-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="access">
+      <h2>Access</h2>
+
+      <div class="card">
+        <h3>Staff entry requests</h3>
+        <ul id="entry-request-list"></ul>
+      </div>
+
+      <form id="late-pass-form" class="card" method="post">
+        <h3>Request a late pass</h3>
+        <label for="return-time">Return date and time</label>
+        <input type="datetime-local" id="return-time" name="return_time" required>
+        <label for="late-reason">Reason</label>
+        <input type="text" id="late-reason" name="reason" required>
+        <button type="submit">Request</button>
+      </form>
+
+      <div class="card">
+        <h3>Locker and night contact</h3>
+        <p>Your locker: <strong id="locker-number">-</strong></p>
+        <p>Night contact: <strong id="night-contact">-</strong></p>
+      </div>
+    </section>
+
+    <section id="safety">
+      <h2>Safety</h2>
+      <p>If you are in immediate danger, call 112.</p>
+
+      <form id="incident-form" class="card" method="post">
+        <h3>Report a problem</h3>
+        <label for="incident-category">Type</label>
+        <select id="incident-category" name="category" required>
+          <option value="">Select</option>
+          <option value="harassment">Harassment</option>
+          <option value="violence">Violent roommate</option>
+          <option value="theft">Theft</option>
+          <option value="camera">Camera concern</option>
+          <option value="other">Other</option>
+        </select>
+        <label for="incident-against">Who is it about?</label>
+        <select id="incident-against" name="against" required>
+          <option value="">Select</option>
+          <option value="resident">Another resident</option>
+          <option value="staff">Staff member</option>
+          <option value="owner">Owner</option>
+          <option value="unknown">Not sure</option>
+        </select>
+        <label for="incident-details">What happened?</label>
+        <textarea id="incident-details" name="details" rows="4" required></textarea>
+        <label>
+          <input type="checkbox" id="room-change" name="room_change">
+          I need an urgent room change
+        </label>
+        <button type="submit">Submit report</button>
+      </form>
+
+      <div class="card">
+        <h3>My reports</h3>
+        <ul id="incident-list"></ul>
+      </div>
+
+      <div class="card">
+        <h3>Camera locations</h3>
+        <ul id="camera-list"></ul>
+      </div>
+    </section>
+
+    <section id="maintenance">
+      <h2>Maintenance</h2>
+
+      <form id="ticket-form" class="card" method="post">
+        <h3>Raise a complaint</h3>
+        <label for="ticket-category">Type</label>
+        <select id="ticket-category" name="category" required>
+          <option value="">Select</option>
+          <option value="water">No water</option>
+          <option value="pest">Pests or bedbugs</option>
+          <option value="other">Other</option>
+        </select>
+        <label for="ticket-description">Description</label>
+        <textarea id="ticket-description" name="description" rows="3" required></textarea>
+        <button type="submit">Submit</button>
+      </form>
+
+      <div class="card">
+        <h3>My complaints</h3>
+        <table>
+          <thead><tr><th>Type</th><th>Status</th><th>Deadline</th><th>Action</th></tr></thead>
+          <tbody id="ticket-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Water tank and pump schedule</h3>
+        <ul id="water-schedule"></ul>
+      </div>
+    </section>
+
+    <section id="tenancy">
+      <h2>Tenancy</h2>
+
+      <div class="card">
+        <h3>Notices and agreement</h3>
+        <ul id="notice-list"></ul>
+        <a id="agreement-link" href="#tenancy">View my agreement</a>
+      </div>
+
+      <div class="card">
+        <h3>ID privacy</h3>
+        <p>ID status: <strong id="id-status">-</strong></p>
+        <p>Consent given on: <strong id="consent-date">-</strong></p>
+        <button type="button" id="delete-id-btn">Request ID deletion</button>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+  <p>Rao_Lodge © 2026</p>
+</footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/resident.js"></script>
+</body>
+</html>
