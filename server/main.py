@@ -47,3 +47,9 @@ app.add_exception_handler(LookupError, error_handler(404))
 
 # Keep this last, otherwise it hides the API routes
 app.mount("/", StaticFiles(directory=CLIENT_DIR, html=True), name="client")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", reload=True)

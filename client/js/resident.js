@@ -1,5 +1,5 @@
+// resident.js clinet part
 requireRole("resident");
-
 async function loadBilling() {
   const data = await api("/billing/me");
   $("due-amount").textContent = `₹${data.due}`;
@@ -121,32 +121,98 @@ $("delete-id-btn").addEventListener("click", () => run(async () => {
 // Assistant chat box
 (() => {
   const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
-  const box = make("section", { id: "chat-box" });
-  const log = make("div");
-  const form = make("form");
-  const input = make("input", { placeholder: "Ask a question", maxLength: 1000, required: true });
-  const send = make("button", { type: "submit", textContent: "Ask" });
-  form.append(input, send);
-  box.append(make("h2", { textContent: "Assistant" }), log, form);
-  (document.querySelector("main") || document.body).append(box);
+  const suggestions = [
+    "What time does the main gate close?",
+    "How much do I owe right now?",
+    "What are the lodge rules?",
+  ];
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const question = input.value.trim();
-    if (!question) return;
-    const reply = make("p", { textContent: "Thinking..." });
-    log.append(make("p", { textContent: `You: ${question}` }), reply);
-    input.value = "";
-    send.disabled = true;
+  const box = make("section", { id: "chat-box" });
+  const card = make("div", { className: "card" });
+  const head = make("div", { className: "chat-head" });
+  const clear = make("button", { type: "button", textContent: "Clear chat" });
+  const log = make("div", { className: "chat-log" });
+  const chips = make("div", { className: "chat-suggestions" });
+  const form = make("form");
+  const input = make("input", { placeholder: "Ask a question", maxLength: 1000, required: true, autocomplete: "off" });
+  const send = make("button", { type: "submit", textContent: "Ask" });
+  log.setAttribute("role", "log");
+  input.setAttribute("aria-label", "Ask the assistant");
+
+  let busy = false;
+
+  const showEmpty = () => {
+    log.replaceChildren(make("p", { className: "chat-empty", textContent: "Ask about rent, gate timing or lodge rules." }));
+    clear.hidden = true;
+  };
+
+  const addMessage = (who, text) => {
+    log.querySelector(".chat-empty")?.remove();
+    const message = make("p", { className: `chat-msg ${who}`, textContent: text });
+    log.append(message);
+    log.scrollTop = log.scrollHeight;
+    clear.hidden = false;
+    return message;
+  };
+
+  // Shows only file names, never full folder paths
+  const sourceNames = (sources = []) => {
+    const names = sources
+      .map((s) => (typeof s === "string" ? s : s.path || s.source || s.file_path || ""))
+      .map((s) => s.split(/[\\/]/).pop())
+      .filter(Boolean);
+    return [...new Set(names)];
+  };
+
+  const setBusy = (value) => {
+    busy = value;
+    for (const element of [send, clear, ...chips.children]) element.disabled = value;
+  };
+
+  const ask = async (question) => {
+    if (busy || !question) return;
+    setBusy(true);
+    addMessage("you", question);
+    const reply = addMessage("bot typing", "Checking lodge rules...");
     try {
       const data = await api("/chat", { method: "POST", body: { question } });
-      reply.textContent = `Assistant: ${data.answer}`;
+      reply.textContent = data.answer;
+      const names = sourceNames(data.sources);
+      if (names.length) {
+        reply.append(make("span", { className: "chat-source", textContent: `Source: ${names.join(", ")}` }));
+      }
     } catch (error) {
       reply.textContent = error.message;
+      reply.classList.add("failed");
     } finally {
-      send.disabled = false;
+      reply.classList.remove("typing");
+      log.scrollTop = log.scrollHeight;
+      setBusy(false);
     }
+  };
+
+  for (const text of suggestions) {
+    const chip = make("button", { type: "button", textContent: text });
+    chip.addEventListener("click", () => ask(text));
+    chips.append(chip);
+  }
+
+  clear.addEventListener("click", showEmpty);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (busy || !question) return;
+    form.reset(); // also removes the red "required" border
+    ask(question);
   });
+
+  head.append(make("h3", { textContent: "Ask about your stay" }), clear);
+  form.append(input, send);
+  card.append(head, log, chips, form);
+  box.append(make("h2", { textContent: "Assistant" }), card);
+  (document.querySelector("main") || document.body).append(box);
+  showEmpty();
 })();
 (() => {
   const box = document.createElement("section");

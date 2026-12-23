@@ -1,4 +1,4 @@
-// Shared helpers and all communication with the server.
+// Shared helpers and all communication with the server. api.js
 const $ = (id) => document.getElementById(id);
 
 async function api(path, { method = "GET", body, blob = false } = {}) {

@@ -1,307 +1,384 @@
-# Rao's_Lodge
+# 🏠 Aman Lodge
 
-AI Lodge Tenant Management System
+**AI Lodge Tenant Management System** for lodges in Patna.
 
-A system for lodges in Patna that handles the daily problems residents and owners face: disputed deposits and electricity bills, unrecorded cash payments, unsafe entry, ignored complaints and misused ID documents. It uses a **client-server architecture**, with a **layered** design inside the server, with a local AI model and Retrieval-Augmented Generation (RAG) planned for Phase 2.
+It handles the daily problems residents and owners face: disputed deposits and electricity bills, unrecorded cash, unsafe entry, ignored complaints and misused ID documents.
 
-> **Status:** design stage. **Phase 1** builds the website and core services. **Phase 2** adds the LLM, sentence-transformers and the scheduler.
+![Python](https://img.shields.io/badge/Python-3.11+-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688) ![MongoDB](https://img.shields.io/badge/MongoDB-database-47A248) ![Ollama](https://img.shields.io/badge/Ollama-local%20AI-black)
 
 ## Contents
 
-1. [User Roles](#user-roles)
-2. [Features](#features)
-3. [Architecture](#architecture)
-4. [Project Structure](#project-structure)
-5. [AI Design](#ai-design)
-6. [Data Model](#data-model)
-7. [API Endpoints](#api-endpoints)
-8. [Tech Stack](#tech-stack)
-9. [Setup](#setup)
-10. [Security and Privacy](#security-and-privacy)
-11. [Roadmap](#roadmap)
-12. [Future Scope](#future-scope)
+1. [Problems and solutions](#-problems-and-solutions)
+2. [Roles](#-roles)
+3. [Feature status](#-feature-status)
+4. [Architecture](#-architecture)
+5. [Key flows](#-key-flows)
+6. [AI design](#-ai-design)
+7. [Data model](#-data-model)
+8. [API](#-api)
+9. [Project structure](#-project-structure)
+10. [Setup](#-setup)
+11. [Security and privacy](#-security-and-privacy)
+12. [Troubleshooting](#-troubleshooting)
+13. [Limitations and roadmap](#-limitations-and-roadmap)
 
-## User Roles
+## 🎯 Problems and solutions
 
-| Role | Can do |
+| Problem | Solution |
 |---|---|
-| Resident | View own dues and records, raise reports, request entry or late passes |
-| Warden | Handle tickets and visitors, log entries and meter readings |
-| Owner | Manage rooms, billing, notices and reports; view audit logs |
-| Trusted contact | Receive safety reports that involve the owner or staff |
+| Deposit disputes | Itemised deductions that the resident can dispute |
+| Unclear electricity bills | Meter photo, units, rate and share shown to each resident |
+| Cash with no proof | Numbered receipt for every payment |
+| Overcrowded rooms | Bed limit enforced by the database update |
+| Staff entering rooms | Resident must allow or deny each request |
+| Complaints ignored | Deadlines and hourly escalation |
+| Resident does not return | Overdue list and written notice before any action |
 
-## Features
+## 👥 Roles
 
-### Billing Service
-- **Deposit protection:** deposit ledger, refund due date, itemised deductions that the resident can dispute.
-- **Electricity bills:** meter photo, per-unit calculation visible to each resident.
-- **Payment records:** numbered digital receipt for every payment, including cash.
-
-### Listing Service
-- **Verified listings:** a room must be verified before an advance is accepted.
-- **Overcrowding control:** bed limit per room; allocation beyond it is blocked.
-
-### Access Service
-- **Staff entry control:** entry request approved by resident OTP, plus key-use log.
-- **Theft prevention:** visitor log and locker assignment.
-- **Late entry:** advance late-pass request and a named night contact.
-
-### Safety Service
-- **Harassment reporting:** reports about staff or the owner go to the trusted contact.
-- **Camera transparency:** published camera map; no cameras in private areas.
-- **Roommate violence:** urgent room-change request and timestamped incident log.
-- **Medical emergency:** one-tap alert to warden and guardian.
-
-### Maintenance Service
-- **Water outages:** one-tap report, tank and pump schedule.
-- **Pests:** reports mapped by room, with scheduled follow-up.
-
-### Tenancy Service
-- **Eviction protection:** written notice history and agreement lookup.
-- **ID privacy:** store verification status only, with consent and deletion records.
-
-## Architecture
-
-The system is **client-server** on the outside and **layered** inside the server.
-
-```
-+-------------------------------------------------------------+
-| CLIENT    Website in HTML, CSS and vanilla JavaScript       |
-+-------------------------------------------------------------+
-                  |  HTTP requests (JSON)  |
-+-------------------------------------------------------------+
-| SERVER                                                      |
-|  1. Routes     Endpoints, login, roles, validation          |
-|  2. Services   Business rules and database operations       |
-|  3. AI         LLM, RAG, classifier, meter reading (Phase 2)|
-+-------------------------------------------------------------+
-                  |
-          MongoDB (Phase 1); FAISS files, Ollama (Phase 2)
+```mermaid
+flowchart LR
+    R([Tenant]) --> R1[View dues and receipts]
+    R --> R2[Raise complaints and reports]
+    R --> R3[Allow or deny room entry]
+    R --> R4[Late pass, emergency, assistant]
+    W([Warden]) --> W1[Allocate beds]
+    W --> W2[Record payments and meter readings]
+    W --> W3[Handle tickets, visitors, late passes]
+    O([Owner]) --> O1[Everything a warden does]
+    O --> O2[Add and verify rooms]
+    O --> O3[Notices, deductions, broadcast]
+    T([Trusted contact]) -. screen not built .-> T1[Reports about staff or owner]
 ```
 
-### Architecture Rules
+## ✅ Feature status
 
-- The client only displays pages and calls the server with `fetch`.
-- Routes call services; they never query the database.
-- Services hold the business rules and are the only layer that uses MongoDB.
-- Services call the AI layer. The AI layer returns suggestions and never saves business data.
-- A lower layer never calls a higher one.
+| Area | Feature | Status |
+|---|---|---|
+| Billing | Payments, receipts, electricity split, deductions | ✅ |
+| Listing | Rooms, verification, bed limit, allocation | ✅ |
+| Access | Entry approval, visitors, late passes | ✅ |
+| Safety | Incidents, emergency alert to staff | ✅ |
+| Maintenance | Tickets and water schedule | ✅ |
+| Tenancy | Notices, broadcast, absence tracking | ✅ |
+| AI | Lodge assistant | ✅ |
+| AI | Complaint sorting | ⚠️ Saved, not shown on screen |
+| AI | Meter reading from photo | ⬜ Not connected |
+| Safety | Trusted contact screen | ⬜ Not built |
+| Safety | SMS to guardian | ⬜ Not built |
 
-### Request Flow Examples
+## 🏗 Architecture
 
-**Electricity bill**
-1. Warden uploads a meter photo in the client.
-2. A route checks the role and passes it to the Billing Service.
-3. The warden types in the reading. In Phase 2, the AI layer reads it from the photo.
-4. Warden confirms the reading.
-5. The service calculates each share and saves it in MongoDB.
+```mermaid
+flowchart TB
+    subgraph Client["🖥 Client: HTML, CSS, vanilla JS"]
+        P[index, resident, staff pages]
+    end
+    subgraph Server["⚙ FastAPI server"]
+        direction TB
+        RT[Routes: login, roles, validation]
+        SV[Services: business rules]
+        AI[AI layer: suggestions only]
+        RT --> SV --> AI
+    end
+    DB[(MongoDB)]
+    FA[(FAISS files)]
+    OL[[Ollama]]
+    P -- "fetch / JSON" --> RT
+    SV --> DB
+    AI --> FA
+    AI --> OL
+    SC[⏰ Scheduler] --> DB
+```
 
-**Harassment report**
-1. Resident submits a report from the client.
-2. The Safety Service applies fixed routing rules and notifies the right person.
-3. In Phase 2, the AI layer also suggests an urgency level. The report is delivered even if the model is down.
+**Rules**
 
-## Project Structure
+1. The client only displays pages and calls the server.
+2. Routes call services and never query the database.
+3. Only services use MongoDB.
+4. The AI layer never saves business data.
+
+## 🔄 Key flows
+
+### Login
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant C as Browser
+    participant A as Auth route
+    participant S as Auth service
+    participant D as MongoDB
+    U->>C: Phone and password
+    C->>A: POST /auth/login
+    A->>S: login()
+    S->>D: Find user, check scrypt hash
+    S->>D: Save hashed session token (12 hours)
+    S-->>C: token, role, name
+    C->>C: Open resident or staff page
+```
+
+### Bed allocation
+
+```mermaid
+flowchart TD
+    A[Staff submits form] --> B{Phone belongs to staff?}
+    B -- Yes --> X[Reject]
+    B -- No --> C{Already has a room?}
+    C -- Yes --> X
+    C -- No --> D{Room verified and has a free bed?}
+    D -- No --> X
+    D -- Yes --> E[Take the bed in one atomic update]
+    E --> F{Existing account?}
+    F -- No --> G[Create account and temporary password]
+    F -- Yes --> H[Create tenancy and deposit]
+    G --> H
+```
+
+### Electricity bill
+
+```mermaid
+sequenceDiagram
+    actor W as Warden
+    participant B as Billing service
+    participant D as MongoDB
+    W->>B: Room, month, reading, rate, photo
+    B->>D: Get previous reading
+    Note over B: units = new - previous
+    Note over B: share = units × rate ÷ residents
+    B->>D: Save reading and one bill per resident
+    D-->>W: Saved
+```
+
+The first reading of a room only sets the starting point.
+
+### Incident routing
+
+```mermaid
+flowchart LR
+    I[Tenant report] --> Q{Against staff or owner?}
+    Q -- Yes --> T[Trusted contact only]
+    Q -- No --> W[Warden and owner]
+```
+
+### Complaint life cycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> open: Tenant raises
+    open --> in_progress: Staff starts
+    in_progress --> resolved: Staff resolves
+    resolved --> closed: Tenant confirms
+    closed --> [*]
+```
+
+| Category | Deadline |
+|---|---|
+| Water | 6 hours |
+| Other | 48 hours |
+| Pest | 72 hours |
+
+### Tenant who does not return
+
+```mermaid
+stateDiagram-v2
+    [*] --> Away: Tenant saves return date
+    Away --> Returned: Tenant taps I have returned
+    Away --> Overdue: Date passes
+    Overdue --> Notice: Owner sends written notice
+    Notice --> Returned: Tenant comes back
+    Notice --> Closed: 30 days AND written surrender or court order
+```
+
+> ⚖ The app never removes a tenant by itself. Do not lock a room or move belongings without legal advice.
+
+### Scheduled jobs (Indian time)
+
+| Job | When |
+|---|---|
+| Create rent bills | 1st of the month, 00:05 |
+| Save rent reminders | 5th of the month, 09:00 |
+| Escalate overdue tickets | Every hour |
+
+Jobs run only while the server is running. Reminders and escalations are stored but have no screen yet.
+
+## 🤖 AI design
+
+```mermaid
+flowchart LR
+    subgraph Indexing["At server start"]
+        F[Rules and agreements] --> C[Chunks of about 400 tokens] --> E[multilingual e5] --> V[(FAISS)]
+    end
+    subgraph Asking["When a user asks"]
+        Q[Question] --> S[Search] --> O{Public or own document?}
+        O -- Yes --> P[Prompt with top 4 chunks]
+        R[Own billing records] --> P
+        P --> L[[Ollama, temperature 0.1]] --> A[Answer]
+    end
+    V --> S
+```
+
+- Everything runs on your computer.
+- Another tenant’s documents are filtered out before the model sees anything.
+- ID documents are never indexed.
+- A small model can be wrong. Trust the figures on the page.
+
+## 🗃 Data model
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : has
+    USERS ||--o{ TENANCIES : lives
+    ROOMS ||--o{ TENANCIES : holds
+    ROOMS ||--o{ METER_READINGS : records
+    TENANCIES ||--o{ BILLS : owes
+    TENANCIES ||--o{ PAYMENTS : pays
+    TENANCIES ||--o{ DEPOSITS : holds
+    TENANCIES ||--o{ DEDUCTIONS : charged
+    TENANCIES ||--o{ ABSENCES : reports
+    ROOMS ||--o{ TICKETS : about
+    USERS ||--o{ INCIDENTS : reports
+    USERS ||--o{ EMERGENCIES : sends
+    USERS ||--o{ DOCUMENTS : owns
+    ROOMS ||--o{ ENTRY_REQUESTS : receives
+```
+
+Other collections: `late_passes`, `access_logs`, `cameras`, `schedules`, `notifications`, `deletion_requests`, `counters`.
+
+## 🔌 API
+
+Interactive docs: `http://localhost:8000/docs`
+
+| Method | Endpoint | Who |
+|---|---|---|
+| POST | `/auth/login`, `/auth/logout` | Everyone |
+| GET | `/billing/me` | Tenant |
+| POST | `/billing/payments`, `/billing/meter-readings` | Staff |
+| POST | `/billing/deductions` | Owner |
+| POST | `/billing/deductions/{id}/dispute` | Tenant |
+| GET | `/listing/rooms` | Staff |
+| POST | `/listing/rooms`, `/listing/rooms/{id}/verify` | Owner |
+| POST | `/listing/allocations` | Staff |
+| GET | `/tenancy/residents`, `/tenancy/absences` | Staff |
+| GET | `/tenancy/me`, `/tenancy/agreement` | Tenant |
+| GET | `/tenancy/notices` | Logged in |
+| POST | `/tenancy/notices`, `/tenancy/notices/broadcast` | Owner |
+| POST | `/tenancy/absence`, `/tenancy/absence/return` | Tenant |
+| POST | `/tenancy/absences/{id}/notice`, `/tenancy/absences/{id}/close` | Owner |
+| POST | `/tenancy/id-deletion-request` | Tenant |
+| GET | `/access/me` | Tenant |
+| POST | `/access/entry-requests`, `/access/visitors` | Staff |
+| POST | `/access/entry-requests/{id}/decision` | Tenant |
+| GET | `/access/late-passes` | Staff |
+| POST | `/access/late-passes` | Tenant |
+| POST | `/access/late-passes/{id}/decision` | Staff |
+| GET | `/safety/incidents`, `/safety/cameras` | Logged in |
+| POST | `/safety/incidents`, `/safety/emergency` | Tenant |
+| PATCH | `/safety/incidents/{id}` | Staff |
+| GET | `/safety/emergencies` | Staff |
+| POST | `/safety/emergencies/{id}/acknowledge` | Staff |
+| GET | `/maintenance/tickets`, `/maintenance/water-schedule` | Logged in |
+| POST | `/maintenance/tickets` | Tenant |
+| PATCH | `/maintenance/tickets/{id}` | Staff, or tenant to close |
+| POST | `/chat` | Logged in |
+
+## 📁 Project structure
 
 ```
-Rao's_Lodge/
+aman_lodge/
 ├── client/
-│   ├── index.html                  # login
-│   ├── resident.html
-│   ├── staff.html                  # warden and owner
-│   ├── css/style.css
-│   └── js/
-│       ├── api.js                  # all calls to the server
-│       ├── auth.js
-│       ├── resident.js
-│       └── staff.js
+│   ├── index.html, resident.html, staff.html
+│   ├── css/style.css          # neon glass theme
+│   └── js/                    # api, auth, resident, staff
 ├── server/
-│   ├── main.py                     # starts the app, serves the website
-│   ├── config.py
-│   ├── database.py                 # MongoDB connection
-│   ├── routes/
-│   │   ├── auth.py
-│   │   ├── billing.py
-│   │   ├── property.py             # listing, tenancy
-│   │   ├── safety.py               # access, incidents, emergency
-│   │   ├── maintenance.py
-│   │   └── chat.py
-│   ├── services/
-│   │   ├── auth_service.py
-│   │   ├── billing_service.py
-│   │   ├── property_service.py
-│   │   ├── safety_service.py
-│   │   ├── maintenance_service.py
-│   │   └── chat_service.py
-│   ├── ai/                         # Phase 2
-│   │   ├── llm_client.py
-│   │   ├── rag.py                  # embeddings, FAISS, retrieval
-│   │   ├── classifier.py
-│   │   └── meter_reader.py
-│   ├── data/
-│   │   ├── documents/
-│   │   └── vector_store/
-│   ├── requirements.txt
-│   └── .env.example
+│   ├── main.py, config.py, database.py, create_owner.py
+│   ├── routes/                # auth, billing, property, safety, maintenance, chat
+│   ├── services/              # one per route area, plus scheduler
+│   ├── ai/                    # llm_client, rag, classifier, meter_reader
+│   ├── data/                  # documents, uploads, vector_store (not in Git)
+│   └── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## AI Design
+## 🚀 Setup
 
-*Planned for Phase 2.*
-
-The model runs locally through Ollama, and the vector database is a local FAISS index.
-
-| Use | What AI does | Safeguard |
-|---|---|---|
-| Chat assistant | Answers from rules, agreements and the user's records | Says "I don't know" if nothing is found |
-| Complaint sorting | Classifies Hindi or English text by type and urgency | Staff can correct it |
-| Meter reading | Reads the number from a photo | A person confirms it |
-| Anomaly flags | Explains unusual readings or entry patterns found by rules | Flags only; no penalties |
-| Listing check | Compares new listings for likely duplicates | Owner decides |
-| Incident summary | Builds a timeline from logs | Original entries are kept |
-
-### RAG Flow
-
-1. On server start, `ai/rag.py` splits documents in `data/documents/` into chunks of about 300 to 500 tokens.
-2. A multilingual embedding model converts them to vectors.
-3. FAISS stores the vectors locally, with each chunk's owner recorded.
-4. The search covers only public documents and the logged-in user's documents.
-5. Live data such as dues comes from MongoDB, not FAISS.
-6. The LLM answers at temperature 0.1.
-
-## Data Model
-
-| Collection | Main fields |
-|---|---|
-| `users` | name, phone, role, password_hash, guardian_contact |
-| `rooms` | number, capacity, occupied, rent, verified, locker_ids |
-| `tenancies` | user_id, room_id, join_date, notice_history, id_verified, consent |
-| `deposits` | tenancy_id, amount, refund_due, deductions, dispute_status |
-| `payments` | tenancy_id, amount, mode, receipt_no, date |
-| `meter_readings` | room_id, month, value, photo_path, confirmed_by |
-| `access_logs` | room_id, type, person, approved_by, timestamp |
-| `incidents` | reporter_id, against, category, urgency, routed_to, events |
-| `tickets` | room_id, category, description, deadline, status |
-| `documents` | owner_id (empty if public), type, file_path |
-
-## API Endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/auth/login` | Log in |
-| GET | `/billing/me` | Own dues, deposit and receipts |
-| POST | `/billing/payments` | Record a payment |
-| POST | `/billing/meter-readings` | Upload a meter reading |
-| POST | `/listing/rooms` | Add a room |
-| POST | `/listing/allocations` | Allocate a bed |
-| POST | `/access/entry-requests` | Request room entry |
-| POST | `/access/late-passes` | Request a late pass |
-| POST | `/safety/incidents` | Report an incident |
-| POST | `/safety/emergency` | Send an emergency alert |
-| POST | `/maintenance/tickets` | Raise a ticket |
-| GET | `/tenancy/notices` | View notice history |
-| DELETE | `/tenancy/id-documents/{id}` | Delete an ID document |
-| POST | `/chat` | Ask the assistant (Phase 2) |
-
-## Tech Stack
-
-| Area | Tool |
-|---|---|
-| Frontend | HTML, CSS, vanilla JavaScript (no frameworks) |
-| Backend | Python 3.11+, FastAPI |
-| Database | MongoDB |
-| Vector store (Phase 2) | FAISS (local) |
-| Embeddings (Phase 2) | sentence-transformers (multilingual) |
-| LLM and vision (Phase 2) | Ollama |
-| Scheduler (Phase 2) | APScheduler (rent reminders, ticket escalation) |
-
-## Setup
-
-These steps apply once the code matches the structure above.
-
-**Requirements:** Python 3.11+ and MongoDB.
-
-`server/requirements.txt`:
-
-```
-fastapi
-uvicorn
-python-multipart
-pymongo
-pydantic-settings
-```
-
-Add these in Phase 2: `faiss-cpu`, `sentence-transformers`, `ollama`, `apscheduler`.
+**You need:** Python 3.11+, MongoDB, `mongosh` and Ollama.
 
 ```bash
 git clone <your-repo-url>
-cd Rao's_Lodge/server
+cd aman_lodge/server
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # Windows: copy .env.example .env
-uvicorn main:app --reload
+ollama pull qwen2.5:1.5b
 ```
 
-Then open `http://localhost:8000` in a browser. The server delivers the website, so no separate frontend step is needed.
+Create `server/.env`:
 
-`.env.example`:
-
-```
-MONGODB_URI=mongodb://localhost:27017/Rao's_Lodge
-SECRET_KEY=change-this
-
-# Phase 2
+```dotenv
+MONGODB_URI=mongodb://localhost:27017/aman_lodge
+SECRET_KEY=<long random text>
 OLLAMA_HOST=http://localhost:11434
-LLM_MODEL=<model-name>
-VISION_MODEL=<vision-model-name>
-EMBEDDING_MODEL=<embedding-model-name>
+LLM_MODEL=qwen2.5:1.5b
+VISION_MODEL=llama3.2-vision
+EMBEDDING_MODEL=intfloat/multilingual-e5-small
 VECTOR_STORE_PATH=data/vector_store
 ```
 
-## Security and Privacy
+Create the owner and start:
 
-- Passwords are stored as hashes.
-- The user ID comes from the login session, never from request or chat text.
-- ID images are not embedded or sent to the LLM.
-- Audit logs cannot be edited from the application.
-- `.env` and `server/data/` stay out of Git.
-- No blacklist is shared between lodges.
-- Police verification, Aadhaar use and eviction rules need local legal confirmation before real use.
+```bash
+python create_owner.py
+uvicorn main:app --reload
+```
 
-## Roadmap
+Open `http://localhost:8000`.
 
-### Phase 1: Core system
+**Add a warden**
 
-- [ ] Login, roles, rooms and tenancy
-- [ ] Billing
-- [ ] Maintenance and safety
-- [ ] Access and listing features
-- [ ] Website pages
+```bash
+python -c "from services.auth_service import create_user; create_user('<name>', '<10 digit phone>', 'warden', '<password>')"
+```
 
-### Phase 2: AI and scheduler
+**Teach the assistant your rules** (put the file in `data/documents/` first)
 
-- [ ] LLM setup with Ollama
-- [ ] RAG assistant with sentence-transformers and FAISS
-- [ ] Complaint classifier
-- [ ] Meter reading and anomaly flags
-- [ ] Scheduled rent reminders and ticket escalation
+```bash
+python -c "from services import chat_service as c; print(c.add_document('data/documents/lodge_rules.md', 'rules'))"
+```
 
-## Future Scope
+Run this once per file. The first run downloads about 470 MB.
 
-- Unit and integration tests for business rules and the API
-- Selenium tests for login and booking
-- Test cases to cover:
-  - A resident cannot read another resident's records.
-  - A full room cannot be allocated.
-  - A report against a staff member is hidden from that person.
-  - The emergency alert works with the AI model switched off.
-  - The assistant admits when it has no answer.
-- SMS or WhatsApp reminders
-- Deployment
+## 🔐 Security and privacy
 
-## Author
+- Passwords are hashed with scrypt. Session tokens are stored hashed.
+- Roles are checked on the server.
+- Keep `.env`, `venv/` and `server/data/` out of Git.
+- Only ID verification status is stored.
+- Use HTTPS, rate limit logins and move away from demo passwords before real use.
+- Get local legal advice on eviction, police verification and Aadhaar.
 
-Aditya Raj
+## 🛠 Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `command not found: uvicorn` | Activate `venv` |
+| `Address already in use` | `lsof -ti:8000 \| xargs kill` |
+| `model not found` | `ollama pull` the model named in `.env` |
+| Assistant says it does not know | Add the document with `add_document` |
+| `bad auth` | Check the database username and password |
+| Page looks old | Cmd + Shift + R |
+
+## 🗺 Limitations and roadmap
+
+- [ ] Trusted contact screen (needed before real use)
+- [ ] SMS or WhatsApp alerts
+- [ ] Show reminders and escalations on screen
+- [ ] AI meter reading
+- [ ] PDF agreement upload
+- [ ] Change room and locker management
+- [ ] Automated tests
+
+## 👤 Author
+
+**Aditya Raj**
